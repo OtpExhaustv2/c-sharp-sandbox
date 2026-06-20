@@ -63,8 +63,14 @@ namespace Sandbox.Core.Concurrency
                 // Evict when the shared task settles. The pair-overload removal guards
                 // against evicting a newer entry for the same key.
                 shared.ContinueWith(
-                    _ => _inFlight.TryRemove(
-                        new KeyValuePair<TKey, Lazy<Task<TResult>>>(key, entry)),
+                    t =>
+                    {
+                        _inFlight.TryRemove(
+                            new KeyValuePair<TKey, Lazy<Task<TResult>>>(key, entry));
+                        // Observe any fault so a fully-cancelled waiter set does not
+                        // leave the shared task's exception unobserved.
+                        _ = t.Exception;
+                    },
                     CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
