@@ -102,9 +102,9 @@ public sealed class PluginHost
 
 public sealed class LoadedPlugin
 {
-    public IReadOnlyList<IPlugin> Plugins { get; }    // discovered instances
+    public IReadOnlyList<IPlugin> Plugins { get; }    // discovered instances (empty after Unload)
     public bool IsUnloaded { get; }                   // true once the ALC is collected
-    public void Unload();                             // unload + verify (bounded)
+    public void Unload();                             // trigger-only; caller polls GC (see §4)
 }
 ```
 
@@ -123,25 +123,42 @@ public sealed class LoadedPlugin
 
 ### 4. Unload + verification (the meaty part)
 
-The load and unload happen inside a `[MethodImpl(MethodImplOptions.NoInlining)]` helper so
-no JIT-inlined stack local keeps the `AssemblyLoadContext` alive — the documented
-requirement for ALC collection.
+The crux of ALC collection is that **no managed reference may remain** to the context, any
+assembly it loaded, or any object whose type came from it — *including stack temporaries*.
+So unload and collection-proof are split across method boundaries:
 
-```csharp
-// Unload(): drop instances, unload the context, then prove collection.
-_plugins = Array.Empty<IPlugin>();      // release strong refs to plugin instances
-_alcStrongRef!.Unload();                // request unload
-_alcStrongRef = null;                   // drop the last strong ref to the ALC
-// IsUnloaded polls until the WeakReference dies (bounded retries):
-for (var i = 0; i < 10 && _alcWeakRef.IsAlive; i++)
-{
-    GC.Collect();
-    GC.WaitForPendingFinalizers();
-}
-```
+- `Unload()` is **trigger-only**: it drops the host's references and requests unload. It does
+  **not** poll, because it is called from a frame that may still hold a live plugin reference
+  (e.g. the temporary passed to `Execute`), which would pin the context.
 
-`IsUnloaded => !_alcWeakRef.IsAlive`. Bounded retries avoid an infinite loop if something
-unexpectedly pins the context (which a test would then catch as `IsUnloaded == false`).
+  ```csharp
+  public void Unload()
+  {
+      _plugins = Array.Empty<IPlugin>();   // release plugin instances
+      _context?.Unload();                  // request unload (idempotent)
+      _context = null;                     // drop the last strong ref to the ALC
+  }
+  ```
+
+- `IsUnloaded => !_contextWeakRef.IsAlive` is a pure check (the context is held only via a
+  `WeakReference`).
+
+- The **caller** forces collection *after* the load/run/unload frame has returned — so its
+  stack temporaries are gone — then observes `IsUnloaded`:
+
+  ```csharp
+  var loaded = LoadRunUnload();            // [MethodImpl(NoInlining)] helper that returns
+  for (var i = 0; i < 10 && !loaded.IsUnloaded; i++)
+  {
+      GC.Collect();
+      GC.WaitForPendingFinalizers();
+  }
+  // loaded.IsUnloaded is now true
+  ```
+
+  The `[MethodImpl(NoInlining)]` on the load/run helper keeps the JIT from hoisting its
+  locals into the caller's frame. Bounded retries avoid an infinite loop if something
+  unexpectedly pins the context (a test then catches it as `IsUnloaded == false`).
 
 ### 5. `PluginException` — `Sandbox.Plugins.Hosting`
 
