@@ -3,4 +3,5 @@
   <Project Path="Sandbox.Core/Sandbox.Core.csproj" />
   <Project Path="Sandbox.Tests/Sandbox.Tests.csproj" />
   <Project Path="Sandbox/Sandbox.csproj" />
+  <Project Path="Sandbox.Plugins.Abstractions/Sandbox.Plugins.Abstractions.csproj" />
 </Solution>
