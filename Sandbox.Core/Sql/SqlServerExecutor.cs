@@ -7,7 +7,7 @@ namespace Sandbox.Core.Sql
     /// Executes a CompiledSql query against SQL Server and returns the rows as schema-less
     /// dictionaries (or a scalar). Read-only — the query builder only emits SELECT statements.
     /// </summary>
-    public sealed class SqlServerExecutor
+    public sealed class SqlServerExecutor : ISqlExecutor
     {
         private readonly string _connectionString;
 
