@@ -33,21 +33,42 @@ namespace Sandbox.Core.Sql
             => _inner.ExecuteStreamAsync(query, cancellationToken);
 
         /// <summary>
-        /// Stable cache key from a query: the SQL plus its parameters ordered by name.
-        /// Parameter enumeration order is not guaranteed, so ordering is required for two
-        /// otherwise-identical queries to share a key.
+        /// Stable, collision-resistant cache key from a query: the SQL plus its parameters
+        /// ordered by name. Every text segment is length-prefixed (netstring style) so no
+        /// separator or value content can forge another query's key, and null is encoded
+        /// distinctly from any string value. Values use invariant formatting; byte arrays
+        /// are hex-encoded.
         /// </summary>
         internal static string KeyFor(CompiledSql query)
         {
-            var sb = new StringBuilder(query.Sql);
+            var sb = new StringBuilder();
+            AppendSegment(sb, query.Sql);
             foreach (var p in query.Parameters.OrderBy(kv => kv.Key, StringComparer.Ordinal))
             {
-                sb.Append('␟').Append(p.Key).Append('=');
-                sb.Append(p.Value is null
-                    ? "␀"
-                    : Convert.ToString(p.Value, CultureInfo.InvariantCulture));
+                AppendSegment(sb, p.Key);
+                if (p.Value is null)
+                {
+                    sb.Append("N;");
+                }
+                else
+                {
+                    sb.Append('V');
+                    AppendSegment(sb, FormatValue(p.Value));
+                }
             }
             return sb.ToString();
         }
+
+        // Length-prefixed segment "{length}:{text};" — an injective encoding, so any
+        // concatenation of segments is unambiguous regardless of the characters in text.
+        private static void AppendSegment(StringBuilder sb, string text)
+            => sb.Append(text.Length).Append(':').Append(text).Append(';');
+
+        private static string FormatValue(object value) => value switch
+        {
+            byte[] bytes => Convert.ToHexString(bytes),
+            IFormattable formattable => formattable.ToString(null, CultureInfo.InvariantCulture),
+            _ => value.ToString() ?? string.Empty,
+        };
     }
 }
