@@ -20,4 +20,21 @@
     <ProjectReference Include="..\sandbox-api\sandbox-api.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\Sandbox.Plugins.Hosting\Sandbox.Plugins.Hosting.csproj" />
+    <ProjectReference Include="..\Sandbox.Plugins.SampleGreeter\Sandbox.Plugins.SampleGreeter.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <Target Name="CopySamplePlugin" AfterTargets="Build">
+    <ItemGroup>
+      <SamplePluginFiles Include="$(MSBuildThisFileDirectory)..\Sandbox.Plugins.SampleGreeter\bin\$(Configuration)\$(TargetFramework)\Sandbox.Plugins.SampleGreeter.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SamplePluginFiles)"
+          DestinationFolder="$(OutDir)plugins"
+          SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

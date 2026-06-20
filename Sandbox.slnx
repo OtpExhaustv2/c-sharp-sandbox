@@ -5,4 +5,5 @@
   <Project Path="Sandbox/Sandbox.csproj" />
   <Project Path="Sandbox.Plugins.Abstractions/Sandbox.Plugins.Abstractions.csproj" />
   <Project Path="Sandbox.Plugins.SampleGreeter/Sandbox.Plugins.SampleGreeter.csproj" />
+  <Project Path="Sandbox.Plugins.Hosting/Sandbox.Plugins.Hosting.csproj" />
 </Solution>
