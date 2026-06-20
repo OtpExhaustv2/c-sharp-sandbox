@@ -81,21 +81,16 @@ namespace Sandbox.Plugins.Hosting
         }
 
         /// <summary>
-        /// Unloads the plugin's context and proves collection. Runs in a non-inlined method
-        /// so no JIT-hoisted local keeps the context alive.
+        /// Requests unload of the plugin's load context and drops the host's references to it.
+        /// Collection is not synchronous: the context is reclaimed once no managed references
+        /// remain and a garbage collection runs. Observe completion via <see cref="IsUnloaded"/>,
+        /// typically after forcing a GC from a stack frame that holds no plugin references.
         /// </summary>
-        [MethodImpl(MethodImplOptions.NoInlining)]
         public void Unload()
         {
             _plugins = Array.Empty<IPlugin>();   // release plugin instances
-            _context?.Unload();                  // request unload (idempotent: no-op if already unloaded)
+            _context?.Unload();                  // request unload (idempotent)
             _context = null;                     // drop the last strong ref
-
-            for (var i = 0; i < 10 && _contextWeakRef.IsAlive; i++)
-            {
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-            }
         }
     }
 }
