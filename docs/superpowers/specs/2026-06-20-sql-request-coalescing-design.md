@@ -95,16 +95,29 @@ Behavior summary:
 Location: a `static string KeyFor(CompiledSql query)` helper (in the SQL adapter file).
 
 `CompiledSql` exposes `Sql` and `Parameters` (`IReadOnlyDictionary<string, object?>`).
-Dictionary enumeration order is not guaranteed, so the key sorts parameters by name:
+Dictionary enumeration order is not guaranteed, so the key sorts parameters by name.
+
+The key must be **injective**: a `KeyFor` collision would coalesce two *different*
+queries and silently hand the wrong result set to a caller. Naive `name=value`
+concatenation with a separator is not collision-safe, because parameter *values* are
+user-controllable strings that could embed the separator or the null sentinel. So each
+text segment is length-prefixed (netstring style) and null is tagged distinctly from any
+string value:
 
 ```
-KeyFor = Sql + "␟" + join over (params ordered by name) of $"{name}={value}"
+segment(text) = $"{text.Length}:{text};"          // self-delimiting, injective
+KeyFor        = segment(Sql)
+                + for each param ordered by name:
+                    segment(name)
+                    + (value is null ? "N;" : "V" + segment(format(value)))
 ```
 
-Values are formatted with `CultureInfo.InvariantCulture`; `null` renders as a fixed
-sentinel (e.g. `"␀"`) distinct from the string `"null"`. Two `CompiledSql` with
-identical SQL and identical parameter name/value pairs (any enumeration order) produce
-the same key.
+`format(value)` uses invariant formatting: `byte[]` → `Convert.ToHexString`, otherwise
+`IFormattable.ToString(null, InvariantCulture)` (covers int/long/decimal/DateTime/Guid),
+falling back to `value.ToString()`. Two `CompiledSql` with identical SQL and identical
+parameter name/value pairs (any enumeration order) produce the same key, and no value
+content can forge another query's key. (Regression-tested by
+`NullValue_AndSentinelString_DoNotCoalesce` and `SeparatorInValue_DoesNotForgeAnotherKey`.)
 
 ### 3. `ISqlExecutor` seam + `CoalescingExecutor` decorator
 
