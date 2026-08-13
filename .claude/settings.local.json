@@ -8,7 +8,9 @@
       "Bash(dotnet test *)",
       "Bash(git commit *)",
       "Bash(git ls-tree *)",
-      "Bash(git stash *)"
+      "Bash(git stash *)",
+      "Bash(git merge *)",
+      "Bash(grep -E \"namespace .*\\(;|\\\\{\\)?$\")"
     ]
   }
 }
