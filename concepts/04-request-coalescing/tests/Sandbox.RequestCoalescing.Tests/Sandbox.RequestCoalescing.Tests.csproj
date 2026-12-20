@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Sandbox.RequestCoalescing/Sandbox.RequestCoalescing.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.0-rc.3.26522.148" />
+  </ItemGroup>
 </Project>
