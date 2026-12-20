@@ -36,12 +36,12 @@
 			"type": "pickString",
 			"description": "Quelle démo lancer ?",
 			"options": [
-				"concepts/01-result-pattern/Sandbox.Results.Demo",
-				"concepts/02-specification/Sandbox.Specifications.Demo",
-				"concepts/03-linq-to-sql/Sandbox.LinqToSql.Demo",
-				"concepts/04-request-coalescing/Sandbox.RequestCoalescing.Demo",
-				"concepts/05-plugin-system/Sandbox.Plugins.Demo",
-				"showcases/web-api/Sandbox.WebApi"
+				"concepts/01-result-pattern/samples/Sandbox.Results.Demo",
+				"concepts/02-specification/samples/Sandbox.Specifications.Demo",
+				"concepts/03-linq-to-sql/samples/Sandbox.LinqToSql.Demo",
+				"concepts/04-request-coalescing/samples/Sandbox.RequestCoalescing.Demo",
+				"concepts/05-plugin-system/samples/Sandbox.Plugins.Demo",
+				"showcases/web-api/src/Sandbox.WebApi"
 			]
 		}
 	]

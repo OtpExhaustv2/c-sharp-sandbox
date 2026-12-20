@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sandbox.Results/Sandbox.Results.csproj" />
+  </ItemGroup>
+</Project>

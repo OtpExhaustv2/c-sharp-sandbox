@@ -5,11 +5,11 @@ combinables (`And`, `Or`, `Not`) et évaluables en mémoire ou traduisibles par 
 
 | Dossier | Contenu |
 |---------|---------|
-| `Sandbox.Specifications/` | `Specification<T>`, `Specification<T, TResult>`, `SpecificationEvaluator`, combinaison d'expressions |
-| `Sandbox.Specifications.Demo/` | Démo console sur un catalogue de gadgets |
-| `Sandbox.Specifications.Tests/` | Tests unitaires |
+| `src/Sandbox.Specifications/` | `Specification<T>`, `Specification<T, TResult>`, `SpecificationEvaluator`, combinaison d'expressions |
+| `samples/Sandbox.Specifications.Demo/` | Démo console sur un catalogue de gadgets |
+| `tests/Sandbox.Specifications.Tests/` | Tests unitaires |
 | `docs/` | Spec de conception et plan d'implémentation |
 
 ```bash
-dotnet run --project concepts/02-specification/Sandbox.Specifications.Demo
+dotnet run --project concepts/02-specification/samples/Sandbox.Specifications.Demo
 ```

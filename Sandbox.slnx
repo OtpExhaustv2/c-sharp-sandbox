@@ -1,34 +1,56 @@
 <Solution>
-  <Folder Name="/01-result-pattern/">
-    <Project Path="concepts/01-result-pattern/Sandbox.Results/Sandbox.Results.csproj" />
-    <Project Path="concepts/01-result-pattern/Sandbox.Results.Demo/Sandbox.Results.Demo.csproj" />
-    <Project Path="concepts/01-result-pattern/Sandbox.Results.Tests/Sandbox.Results.Tests.csproj" />
+  <Folder Name="/01-result-pattern/src/">
+    <Project Path="concepts/01-result-pattern/src/Sandbox.Results/Sandbox.Results.csproj" />
   </Folder>
-  <Folder Name="/02-specification/">
-    <Project Path="concepts/02-specification/Sandbox.Specifications/Sandbox.Specifications.csproj" />
-    <Project Path="concepts/02-specification/Sandbox.Specifications.Demo/Sandbox.Specifications.Demo.csproj" />
-    <Project Path="concepts/02-specification/Sandbox.Specifications.Tests/Sandbox.Specifications.Tests.csproj" />
+  <Folder Name="/01-result-pattern/samples/">
+    <Project Path="concepts/01-result-pattern/samples/Sandbox.Results.Demo/Sandbox.Results.Demo.csproj" />
   </Folder>
-  <Folder Name="/03-linq-to-sql/">
-    <Project Path="concepts/03-linq-to-sql/Sandbox.LinqToSql/Sandbox.LinqToSql.csproj" />
-    <Project Path="concepts/03-linq-to-sql/Sandbox.LinqToSql.Demo/Sandbox.LinqToSql.Demo.csproj" />
-    <Project Path="concepts/03-linq-to-sql/Sandbox.LinqToSql.Tests/Sandbox.LinqToSql.Tests.csproj" />
+  <Folder Name="/01-result-pattern/tests/">
+    <Project Path="concepts/01-result-pattern/tests/Sandbox.Results.Tests/Sandbox.Results.Tests.csproj" />
   </Folder>
-  <Folder Name="/04-request-coalescing/">
-    <Project Path="concepts/04-request-coalescing/Sandbox.RequestCoalescing/Sandbox.RequestCoalescing.csproj" />
-    <Project Path="concepts/04-request-coalescing/Sandbox.RequestCoalescing.Demo/Sandbox.RequestCoalescing.Demo.csproj" />
-    <Project Path="concepts/04-request-coalescing/Sandbox.RequestCoalescing.Tests/Sandbox.RequestCoalescing.Tests.csproj" />
+  <Folder Name="/02-specification/src/">
+    <Project Path="concepts/02-specification/src/Sandbox.Specifications/Sandbox.Specifications.csproj" />
   </Folder>
-  <Folder Name="/05-plugin-system/">
-    <Project Path="concepts/05-plugin-system/Sandbox.Plugins.Abstractions/Sandbox.Plugins.Abstractions.csproj" />
-    <Project Path="concepts/05-plugin-system/Sandbox.Plugins.Hosting/Sandbox.Plugins.Hosting.csproj" />
-    <Project Path="concepts/05-plugin-system/Sandbox.Plugins.SampleGreeter/Sandbox.Plugins.SampleGreeter.csproj" />
-    <Project Path="concepts/05-plugin-system/Sandbox.Plugins.Demo/Sandbox.Plugins.Demo.csproj" />
-    <Project Path="concepts/05-plugin-system/Sandbox.Plugins.Tests/Sandbox.Plugins.Tests.csproj" />
+  <Folder Name="/02-specification/samples/">
+    <Project Path="concepts/02-specification/samples/Sandbox.Specifications.Demo/Sandbox.Specifications.Demo.csproj" />
   </Folder>
-  <Folder Name="/showcases/web-api/">
-    <Project Path="showcases/web-api/Sandbox.WebApi/Sandbox.WebApi.csproj" Id="6171e9e9-f73a-4bdb-8324-47fcf9578df9" />
-    <Project Path="showcases/web-api/Sandbox.WebApi.Tests/Sandbox.WebApi.Tests.csproj" />
+  <Folder Name="/02-specification/tests/">
+    <Project Path="concepts/02-specification/tests/Sandbox.Specifications.Tests/Sandbox.Specifications.Tests.csproj" />
+  </Folder>
+  <Folder Name="/03-linq-to-sql/src/">
+    <Project Path="concepts/03-linq-to-sql/src/Sandbox.LinqToSql/Sandbox.LinqToSql.csproj" />
+  </Folder>
+  <Folder Name="/03-linq-to-sql/samples/">
+    <Project Path="concepts/03-linq-to-sql/samples/Sandbox.LinqToSql.Demo/Sandbox.LinqToSql.Demo.csproj" />
+  </Folder>
+  <Folder Name="/03-linq-to-sql/tests/">
+    <Project Path="concepts/03-linq-to-sql/tests/Sandbox.LinqToSql.Tests/Sandbox.LinqToSql.Tests.csproj" />
+  </Folder>
+  <Folder Name="/04-request-coalescing/src/">
+    <Project Path="concepts/04-request-coalescing/src/Sandbox.RequestCoalescing/Sandbox.RequestCoalescing.csproj" />
+  </Folder>
+  <Folder Name="/04-request-coalescing/samples/">
+    <Project Path="concepts/04-request-coalescing/samples/Sandbox.RequestCoalescing.Demo/Sandbox.RequestCoalescing.Demo.csproj" />
+  </Folder>
+  <Folder Name="/04-request-coalescing/tests/">
+    <Project Path="concepts/04-request-coalescing/tests/Sandbox.RequestCoalescing.Tests/Sandbox.RequestCoalescing.Tests.csproj" />
+  </Folder>
+  <Folder Name="/05-plugin-system/src/">
+    <Project Path="concepts/05-plugin-system/src/Sandbox.Plugins.Abstractions/Sandbox.Plugins.Abstractions.csproj" />
+    <Project Path="concepts/05-plugin-system/src/Sandbox.Plugins.Hosting/Sandbox.Plugins.Hosting.csproj" />
+  </Folder>
+  <Folder Name="/05-plugin-system/samples/">
+    <Project Path="concepts/05-plugin-system/samples/Sandbox.Plugins.SampleGreeter/Sandbox.Plugins.SampleGreeter.csproj" />
+    <Project Path="concepts/05-plugin-system/samples/Sandbox.Plugins.Demo/Sandbox.Plugins.Demo.csproj" />
+  </Folder>
+  <Folder Name="/05-plugin-system/tests/">
+    <Project Path="concepts/05-plugin-system/tests/Sandbox.Plugins.Tests/Sandbox.Plugins.Tests.csproj" />
+  </Folder>
+  <Folder Name="/showcases/web-api/src/">
+    <Project Path="showcases/web-api/src/Sandbox.WebApi/Sandbox.WebApi.csproj" Id="6171e9e9-f73a-4bdb-8324-47fcf9578df9" />
+  </Folder>
+  <Folder Name="/showcases/web-api/tests/">
+    <Project Path="showcases/web-api/tests/Sandbox.WebApi.Tests/Sandbox.WebApi.Tests.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="Directory.Build.props" />

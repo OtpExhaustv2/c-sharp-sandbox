@@ -26,10 +26,10 @@ Projets qui combinent plusieurs concepts dans un cas concret.
 ```
 concepts/NN-nom-du-concept/
 ├── README.md
-├── Sandbox.<Concept>/          # la bibliothèque (le concept lui-même)
-├── Sandbox.<Concept>.Demo/     # console exécutable
-├── Sandbox.<Concept>.Tests/    # tests MSTest
-└── docs/                       # specs et plans de conception
+├── src/       Sandbox.<Concept>/         # la bibliothèque (le concept lui-même)
+├── samples/   Sandbox.<Concept>.Demo/    # console exécutable
+├── tests/     Sandbox.<Concept>.Tests/   # tests MSTest
+└── docs/                                 # specs et plans de conception
 ```
 
 Les réglages communs (net10.0, nullable, MSTest pour les `*.Tests`) sont dans `Directory.Build.props`.
@@ -39,12 +39,12 @@ Les réglages communs (net10.0, nullable, MSTest pour les `*.Tests`) sont dans `
 ```bash
 dotnet build Sandbox.slnx
 dotnet test Sandbox.slnx
-dotnet test concepts/02-specification/Sandbox.Specifications.Tests   # un seul concept
-dotnet run --project concepts/04-request-coalescing/Sandbox.RequestCoalescing.Demo
+dotnet test concepts/02-specification/tests/Sandbox.Specifications.Tests   # un seul concept
+dotnet run --project concepts/04-request-coalescing/samples/Sandbox.RequestCoalescing.Demo
 ```
 
 ## Ajouter un concept
 
-1. Créer `concepts/NN-nom/` avec `Sandbox.<Nom>`, `Sandbox.<Nom>.Demo` et `Sandbox.<Nom>.Tests`.
-2. Les ajouter dans un dossier `/NN-nom/` de `Sandbox.slnx`.
+1. Créer `concepts/NN-nom/` avec `src/Sandbox.<Nom>`, `samples/Sandbox.<Nom>.Demo` et `tests/Sandbox.<Nom>.Tests`.
+2. Les ajouter dans les dossiers `/NN-nom/src|samples|tests/` de `Sandbox.slnx`.
 3. Ajouter une ligne au tableau ci-dessus.

@@ -2,7 +2,7 @@
 
 This Web API demonstrates the use of the **Result pattern** for database operations, providing type-safe error handling without exceptions.
 
-Projets : `Sandbox.WebApi/` (l'API) et `Sandbox.WebApi.Tests/` (tests des repositories avec spécifications).
+Projets : `src/Sandbox.WebApi/` (l'API) et `tests/Sandbox.WebApi.Tests/` (tests des repositories avec spécifications).
 Utilise [01 · Result pattern](../../concepts/01-result-pattern) et [02 · Specification](../../concepts/02-specification).
 
 ## Features
@@ -188,7 +188,7 @@ The simulated database is pre-seeded with:
 ## Running the API
 
 ```bash
-cd showcases/web-api/Sandbox.WebApi
+cd showcases/web-api/src/Sandbox.WebApi
 dotnet run
 ```
 

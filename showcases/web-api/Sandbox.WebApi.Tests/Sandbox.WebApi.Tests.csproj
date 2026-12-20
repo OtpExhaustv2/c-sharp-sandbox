@@ -1,5 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../Sandbox.WebApi/Sandbox.WebApi.csproj" />
-  </ItemGroup>
-</Project>

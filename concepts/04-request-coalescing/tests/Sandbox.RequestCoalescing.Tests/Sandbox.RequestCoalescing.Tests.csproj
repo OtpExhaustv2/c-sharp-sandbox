@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sandbox.RequestCoalescing/Sandbox.RequestCoalescing.csproj" />
+  </ItemGroup>
+</Project>
