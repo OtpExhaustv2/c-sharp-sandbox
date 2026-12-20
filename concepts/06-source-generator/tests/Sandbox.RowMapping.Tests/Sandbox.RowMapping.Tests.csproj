@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sandbox.RowMapping/Sandbox.RowMapping.csproj" />
+    <!-- As an analyzer, so the generator runs on this project (behaviour tests use real generated
+         mappers); and as a normal reference, so the generator tests can drive it by hand. -->
+    <ProjectReference Include="../../src/Sandbox.RowMapping.Generator/Sandbox.RowMapping.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+  </ItemGroup>
+
+</Project>
