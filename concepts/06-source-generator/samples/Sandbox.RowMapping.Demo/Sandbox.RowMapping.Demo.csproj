@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Writes the generated files to obj/generated so they can be opened and read. -->
+    <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <CompilerGeneratedFilesOutputPath>obj/generated</CompilerGeneratedFilesOutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sandbox.RowMapping/Sandbox.RowMapping.csproj" />
+    <!-- Referenced as an analyzer: the generator runs inside the compiler, it is not a runtime dependency. -->
+    <ProjectReference Include="../../src/Sandbox.RowMapping.Generator/Sandbox.RowMapping.Generator.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <!-- Only for the comparison with concept 03's dictionary rows. -->
+    <ProjectReference Include="../../../03-linq-to-sql/src/Sandbox.LinqToSql/Sandbox.LinqToSql.csproj" />
+  </ItemGroup>
+
+</Project>

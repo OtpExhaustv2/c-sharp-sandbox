@@ -12,6 +12,8 @@ autonome : sa bibliothèque, une démo exécutable, ses tests et ses docs de con
 | 03 | [LINQ to SQL](concepts/03-linq-to-sql) | `IQueryProvider` maison : traduction d'expressions en SQL, exécution SQL Server, matérialisation | — |
 | 04 | [Request coalescing](concepts/04-request-coalescing) | Single-flight : N appels concurrents identiques → 1 exécution ; décorateur sur l'exécuteur SQL | 03 |
 | 05 | [Plugin system](concepts/05-plugin-system) | Chargement isolé via `AssemblyLoadContext` collectible, exécution et déchargement | — |
+| 06 | [Source generator](concepts/06-source-generator) | Générateur Roslyn incrémental : mappers `DbDataReader` → objet écrits à la compilation | — |
+| 07 | [Unit of work + change tracking](concepts/07-change-tracking) | Snapshots, identity map, états d'entité, sauvegarde transactionnelle | 03 |
 
 ## Showcases
 
