@@ -89,10 +89,6 @@ AppPackages/
 
 # Others
 sql/
-# The generic 'sql/' rule above matches our source folders case-insensitively
-# on Windows; keep those source directories tracked.
-!Sandbox.Core/Sql/
-!Sandbox.Tests/Sql/
 *.Cache
 ClientBin/
 [Ss]tyle[Cc]op.*

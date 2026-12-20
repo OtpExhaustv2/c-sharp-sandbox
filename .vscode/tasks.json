@@ -7,35 +7,42 @@
 			"type": "process",
 			"args": [
 				"build",
-				"${workspaceFolder}/Sandbox/Sandbox.csproj",
+				"${workspaceFolder}/Sandbox.slnx",
 				"/property:GenerateFullPaths=true",
 				"/consoleloggerparameters:NoSummary;ForceNoAlign"
 			],
-			"problemMatcher": "$msCompile"
+			"problemMatcher": "$msCompile",
+			"group": { "kind": "build", "isDefault": true }
 		},
 		{
-			"label": "publish",
+			"label": "test",
 			"command": "dotnet",
 			"type": "process",
-			"args": [
-				"publish",
-				"${workspaceFolder}/Sandbox/Sandbox.csproj",
-				"/property:GenerateFullPaths=true",
-				"/consoleloggerparameters:NoSummary;ForceNoAlign"
-			],
-			"problemMatcher": "$msCompile"
+			"args": ["test", "${workspaceFolder}/Sandbox.slnx"],
+			"problemMatcher": "$msCompile",
+			"group": "test"
 		},
 		{
-			"label": "watch",
+			"label": "watch demo",
 			"command": "dotnet",
 			"type": "process",
-			"args": [
-				"watch",
-				"run",
-				"--project",
-				"${workspaceFolder}/Sandbox/Sandbox.csproj"
-			],
+			"args": ["watch", "run", "--project", "${workspaceFolder}/${input:demo}"],
 			"problemMatcher": "$msCompile"
+		}
+	],
+	"inputs": [
+		{
+			"id": "demo",
+			"type": "pickString",
+			"description": "Quelle démo lancer ?",
+			"options": [
+				"concepts/01-result-pattern/Sandbox.Results.Demo",
+				"concepts/02-specification/Sandbox.Specifications.Demo",
+				"concepts/03-linq-to-sql/Sandbox.LinqToSql.Demo",
+				"concepts/04-request-coalescing/Sandbox.RequestCoalescing.Demo",
+				"concepts/05-plugin-system/Sandbox.Plugins.Demo",
+				"showcases/web-api/Sandbox.WebApi"
+			]
 		}
 	]
 }

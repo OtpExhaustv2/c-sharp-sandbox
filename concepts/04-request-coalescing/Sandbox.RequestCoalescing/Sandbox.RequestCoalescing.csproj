@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../03-linq-to-sql/Sandbox.LinqToSql/Sandbox.LinqToSql.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Sandbox.Plugins.Abstractions/Sandbox.Plugins.Abstractions.csproj" />
+  </ItemGroup>
+</Project>
