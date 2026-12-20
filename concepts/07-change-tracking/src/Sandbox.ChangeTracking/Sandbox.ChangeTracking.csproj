@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- For CompiledSql (commands reuse it) and RowMaterializer (rows read back as dictionaries). -->
+    <ProjectReference Include="../../../03-linq-to-sql/src/Sandbox.LinqToSql/Sandbox.LinqToSql.csproj" />
+  </ItemGroup>
+
+</Project>
