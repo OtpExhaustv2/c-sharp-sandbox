@@ -41,6 +41,8 @@
 				"concepts/03-linq-to-sql/samples/Sandbox.LinqToSql.Demo",
 				"concepts/04-request-coalescing/samples/Sandbox.RequestCoalescing.Demo",
 				"concepts/05-plugin-system/samples/Sandbox.Plugins.Demo",
+				"concepts/06-source-generator/samples/Sandbox.RowMapping.Demo",
+				"concepts/07-change-tracking/samples/Sandbox.ChangeTracking.Demo",
 				"showcases/web-api/src/Sandbox.WebApi"
 			]
 		}

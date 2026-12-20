@@ -46,6 +46,25 @@
   <Folder Name="/05-plugin-system/tests/">
     <Project Path="concepts/05-plugin-system/tests/Sandbox.Plugins.Tests/Sandbox.Plugins.Tests.csproj" />
   </Folder>
+  <Folder Name="/06-source-generator/src/">
+    <Project Path="concepts/06-source-generator/src/Sandbox.RowMapping/Sandbox.RowMapping.csproj" />
+    <Project Path="concepts/06-source-generator/src/Sandbox.RowMapping.Generator/Sandbox.RowMapping.Generator.csproj" />
+  </Folder>
+  <Folder Name="/06-source-generator/samples/">
+    <Project Path="concepts/06-source-generator/samples/Sandbox.RowMapping.Demo/Sandbox.RowMapping.Demo.csproj" />
+  </Folder>
+  <Folder Name="/06-source-generator/tests/">
+    <Project Path="concepts/06-source-generator/tests/Sandbox.RowMapping.Tests/Sandbox.RowMapping.Tests.csproj" />
+  </Folder>
+  <Folder Name="/07-change-tracking/src/">
+    <Project Path="concepts/07-change-tracking/src/Sandbox.ChangeTracking/Sandbox.ChangeTracking.csproj" />
+  </Folder>
+  <Folder Name="/07-change-tracking/samples/">
+    <Project Path="concepts/07-change-tracking/samples/Sandbox.ChangeTracking.Demo/Sandbox.ChangeTracking.Demo.csproj" />
+  </Folder>
+  <Folder Name="/07-change-tracking/tests/">
+    <Project Path="concepts/07-change-tracking/tests/Sandbox.ChangeTracking.Tests/Sandbox.ChangeTracking.Tests.csproj" />
+  </Folder>
   <Folder Name="/showcases/web-api/src/">
     <Project Path="showcases/web-api/src/Sandbox.WebApi/Sandbox.WebApi.csproj" Id="6171e9e9-f73a-4bdb-8324-47fcf9578df9" />
   </Folder>
