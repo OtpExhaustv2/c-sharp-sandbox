@@ -202,6 +202,44 @@ namespace Sandbox.RequestCoalescing.Tests
         }
 
         [TestMethod]
+        public async Task HungWork_TimesOutEveryCaller_IsCancelled_AndTheNextCallerStartsAgain()
+        {
+            var sf = new SingleFlight<string, int>(maxDuration: TimeSpan.FromMilliseconds(100));
+            var hung = new TaskCompletionSource<int>(); // ignores its token, like a stuck driver
+            var cancelled = new TaskCompletionSource();
+
+            Task<int> Hang(CancellationToken ct)
+            {
+                ct.Register(cancelled.SetResult);
+                return hung.Task;
+            }
+
+            var calls = Enumerable.Range(0, 3).Select(_ => sf.RunAsync("k", Hang)).ToArray();
+            foreach (var call in calls)
+                await Assert.ThrowsExactlyAsync<TimeoutException>(() => call);
+
+            Assert.AreEqual(1, sf.Executed);
+            await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.AreEqual(2, await sf.RunAsync("k", _ => Task.FromResult(2)));
+        }
+
+        [TestMethod]
+        public async Task TimeoutThrownByTheWorkItself_IsPassedThrough()
+        {
+            var sf = new SingleFlight<string, int>(maxDuration: TimeSpan.FromMinutes(1));
+
+            var exception = await Assert.ThrowsExactlyAsync<TimeoutException>(
+                () => sf.RunAsync("k", _ => Task.FromException<int>(new TimeoutException("from the work"))));
+
+            Assert.AreEqual("from the work", exception.Message);
+        }
+
+        [TestMethod]
+        public void MaxDuration_MustBePositive()
+            => Assert.ThrowsExactly<ArgumentOutOfRangeException>(
+                () => new SingleFlight<string, int>(maxDuration: TimeSpan.Zero));
+
+        [TestMethod]
         public async Task FaultedFactory_PropagatesAndDoesNotNegativeCache()
         {
             var sf = new SingleFlight<string, int>();

@@ -13,11 +13,25 @@ namespace Sandbox.RequestCoalescing
         // is about to cancel. No user code runs while it is held.
         private readonly Lock _lock = new();
         private readonly Dictionary<TKey, Flight> _inFlight;
+        private readonly TimeSpan _maxDuration;
         private long _executed;
         private long _coalesced;
 
-        public SingleFlight(IEqualityComparer<TKey>? comparer = null)
-            => _inFlight = new Dictionary<TKey, Flight>(comparer);
+        /// <param name="comparer">Compares keys; the default comparer when null.</param>
+        /// <param name="maxDuration">
+        /// How long one shared execution may last, counted from its start; no limit when null.
+        /// Past it, the work is cancelled, every attached caller gets a
+        /// <see cref="TimeoutException"/>, and the next caller starts afresh. Without a limit,
+        /// a hung execution keeps being joined for as long as someone is waiting for it.
+        /// </param>
+        public SingleFlight(IEqualityComparer<TKey>? comparer = null, TimeSpan? maxDuration = null)
+        {
+            if (maxDuration is { } limit && limit != Timeout.InfiniteTimeSpan)
+                ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(limit, TimeSpan.Zero, nameof(maxDuration));
+
+            _inFlight = new Dictionary<TKey, Flight>(comparer);
+            _maxDuration = maxDuration ?? Timeout.InfiniteTimeSpan;
+        }
 
         /// <summary>Number of times the factory actually ran.</summary>
         public long Executed => Interlocked.Read(ref _executed);
@@ -29,7 +43,8 @@ namespace Sandbox.RequestCoalescing
         /// Runs <paramref name="factory"/> for <paramref name="key"/>, or attaches to an
         /// in-flight run with the same key. Cancelling <paramref name="callerToken"/> only
         /// detaches this caller. The token handed to <paramref name="factory"/> belongs to the
-        /// shared work: it is cancelled once every attached caller has left.
+        /// shared work: it is cancelled once every attached caller has left, or when the work
+        /// exceeds the maximum duration.
         /// </summary>
         public async Task<TResult> RunAsync(
             TKey key,
@@ -71,7 +86,7 @@ namespace Sandbox.RequestCoalescing
                     return existing;
                 }
 
-                var flight = new Flight(factory) { Waiters = 1 };
+                var flight = new Flight(factory, _maxDuration) { Waiters = 1 };
                 _inFlight[key] = flight;
                 Interlocked.Increment(ref _executed);
                 return flight;
@@ -97,23 +112,11 @@ namespace Sandbox.RequestCoalescing
         /// <summary>One shared execution and the number of callers still waiting for it.</summary>
         private sealed class Flight
         {
-            private readonly CancellationTokenSource _abandoned = new();
+            private readonly CancellationTokenSource _stop = new();
             private readonly Lazy<Task<TResult>> _work;
 
-            public Flight(Func<CancellationToken, Task<TResult>> factory)
-                => _work = new Lazy<Task<TResult>>(() =>
-                {
-                    try
-                    {
-                        return factory(_abandoned.Token);
-                    }
-                    catch (Exception ex)
-                    {
-                        // A synchronously-throwing factory becomes a faulted task, so every
-                        // waiter observes it the same way.
-                        return Task.FromException<TResult>(ex);
-                    }
-                });
+            public Flight(Func<CancellationToken, Task<TResult>> factory, TimeSpan maxDuration)
+                => _work = new Lazy<Task<TResult>>(() => RunAsync(factory, maxDuration));
 
             public int Waiters { get; set; }
 
@@ -121,6 +124,25 @@ namespace Sandbox.RequestCoalescing
             public Task<TResult> Result => _work.Value;
 
             public bool IsSettled => _work.IsValueCreated && _work.Value.IsCompleted;
+
+            // Being async, it also turns a synchronously-throwing factory into a faulted task, so
+            // every waiter observes the exception the same way.
+            private async Task<TResult> RunAsync(
+                Func<CancellationToken, Task<TResult>> factory, TimeSpan maxDuration)
+            {
+                var work = factory(_stop.Token);
+                try
+                {
+                    // Waiting rather than only cancelling: work that ignores its token must not
+                    // hold the callers past the limit either.
+                    return await work.WaitAsync(maxDuration).ConfigureAwait(false);
+                }
+                catch (TimeoutException) when (!work.IsCompleted)
+                {
+                    Stop(work);
+                    throw new TimeoutException($"The shared work did not complete within {maxDuration}.");
+                }
+            }
 
             /// <summary>Cancels the work if it is still running; nobody is waiting for it.</summary>
             public void Abandon()
@@ -131,8 +153,13 @@ namespace Sandbox.RequestCoalescing
                     return;
                 }
 
+                Stop(Result);
+            }
+
+            private void Stop(Task unattended)
+            {
                 // Nobody will await the task any more: observe its fault, if any.
-                _ = Result.ContinueWith(
+                _ = unattended.ContinueWith(
                     t => _ = t.Exception,
                     CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
@@ -140,7 +167,7 @@ namespace Sandbox.RequestCoalescing
 
                 // CancelAsync runs the callbacks on the thread pool, not on the thread of the
                 // caller that happened to leave last.
-                _ = _abandoned.CancelAsync();
+                _ = _stop.CancelAsync();
             }
         }
     }

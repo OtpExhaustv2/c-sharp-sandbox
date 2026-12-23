@@ -217,3 +217,7 @@ the user leaves the page, that keeps queries running for nobody.
 - **A settled flight is never joined**, even if its last waiter has not resumed yet.
 - **`ForgetInFlight()`** detaches everything in flight from future callers. A reader that arrives after
   a write must not be served by a read that began before it.
+- **`maxDuration`** (optional, none by default) bounds one shared execution, counted from its start.
+  Per-caller timeouts are not enough: under steady traffic a hung run always has a waiter, so it is
+  never abandoned and every new caller joins it. Past the limit the token is cancelled and callers get
+  a `TimeoutException`, even if the work ignores its token.

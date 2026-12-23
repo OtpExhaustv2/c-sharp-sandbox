@@ -12,12 +12,20 @@ namespace Sandbox.RequestCoalescing
     public sealed class CoalescingExecutor : ISqlExecutor
     {
         private readonly ISqlExecutor _inner;
-        private readonly SingleFlight<string, IReadOnlyList<IReadOnlyDictionary<string, object?>>> _rows
-            = new(StringComparer.Ordinal);
-        private readonly SingleFlight<string, object?> _scalars
-            = new(StringComparer.Ordinal);
+        private readonly SingleFlight<string, IReadOnlyList<IReadOnlyDictionary<string, object?>>> _rows;
+        private readonly SingleFlight<string, object?> _scalars;
 
-        public CoalescingExecutor(ISqlExecutor inner) => _inner = inner;
+        /// <param name="inner">Runs the queries.</param>
+        /// <param name="maxDuration">
+        /// Limit for one shared query; none when null, which leaves it to the command timeout of
+        /// <paramref name="inner"/>.
+        /// </param>
+        public CoalescingExecutor(ISqlExecutor inner, TimeSpan? maxDuration = null)
+        {
+            _inner = inner;
+            _rows = new(StringComparer.Ordinal, maxDuration);
+            _scalars = new(StringComparer.Ordinal, maxDuration);
+        }
 
         public Task<IReadOnlyList<IReadOnlyDictionary<string, object?>>> ExecuteAsync(
             CompiledSql query, CancellationToken cancellationToken = default)

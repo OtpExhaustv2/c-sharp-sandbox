@@ -24,6 +24,9 @@ because the user left the page.
   byte for byte. Segments are length-prefixed, as in `CoalescingExecutor`.
 - **Nothing is borrowed from the first caller.** The shared call sends a clone of the request, under
   the flight's own token, and stores a buffered response from which each caller gets its own message.
+- **Shared calls have a maximum duration**, 100 s by default like `HttpClient.Timeout`, which only
+  detaches one caller and so cannot stop a hung call that others keep joining. Exceeding it surfaces
+  as `HttpClient` timeouts do: `TaskCanceledException` with an inner `TimeoutException`.
 - **Writes forget in-flight reads when they complete**, successfully or not. A read that began before
   completion may have seen old data. Forgetting everything is coarse, but never wrong.
 - **Filters are a closed language**: `and`, `or`, `not`, `{ field, op, value }`. Unknown fields,
@@ -39,7 +42,6 @@ because the user left the page.
 - Caching completed responses, or coalescing across processes.
 - Sorting, paging and projection in the filter body.
 - Proving deeper logical equivalences (`a OR b` against `IN (a, b)`, De Morgan).
-- A separate timeout for shared calls.
 
 ## Testing
 
