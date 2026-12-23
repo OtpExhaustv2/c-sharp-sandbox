@@ -15,15 +15,23 @@ namespace Sandbox.HttpCoalescing
     /// </summary>
     public sealed class CoalescingHandler : DelegatingHandler
     {
-        private readonly SingleFlight<string, BufferedResponse> _flights = new(StringComparer.Ordinal);
+        /// <summary>The same as the default <see cref="HttpClient.Timeout"/>.</summary>
+        public static readonly TimeSpan DefaultMaxDuration = TimeSpan.FromSeconds(100);
 
-        public CoalescingHandler()
-        {
-        }
+        private readonly SingleFlight<string, BufferedResponse> _flights;
 
-        public CoalescingHandler(HttpMessageHandler innerHandler) : base(innerHandler)
-        {
-        }
+        /// <param name="maxDuration">
+        /// Limit for one shared call, headers and body included; <see cref="DefaultMaxDuration"/>
+        /// when null. <see cref="HttpClient.Timeout"/> cannot play this role, because it only
+        /// detaches the caller it applies to.
+        /// </param>
+        public CoalescingHandler(TimeSpan? maxDuration = null)
+            => _flights = new(StringComparer.Ordinal, maxDuration ?? DefaultMaxDuration);
+
+        /// <inheritdoc cref="CoalescingHandler(TimeSpan?)"/>
+        public CoalescingHandler(HttpMessageHandler innerHandler, TimeSpan? maxDuration = null)
+            : this(maxDuration)
+            => InnerHandler = innerHandler;
 
         /// <summary>Number of coalescable requests that were really sent.</summary>
         public long Executed => _flights.Executed;
@@ -52,19 +60,27 @@ namespace Sandbox.HttpCoalescing
                 ? null
                 : await request.Content.ReadAsByteArrayAsync(cancellationToken).ConfigureAwait(false);
 
-            var response = await _flights.RunAsync(
-                HttpRequestKey.For(request, body),
-                async sharedToken =>
-                {
-                    // The first caller may leave and dispose its request while others still
-                    // wait, so the shared call works on its own copy.
-                    using var copy = Clone(request, body);
-                    using var original = await base.SendAsync(copy, sharedToken).ConfigureAwait(false);
-                    return await BufferedResponse.ReadAsync(original, sharedToken).ConfigureAwait(false);
-                },
-                cancellationToken).ConfigureAwait(false);
+            try
+            {
+                var response = await _flights.RunAsync(
+                    HttpRequestKey.For(request, body),
+                    async sharedToken =>
+                    {
+                        // The first caller may leave and dispose its request while others still
+                        // wait, so the shared call works on its own copy.
+                        using var copy = Clone(request, body);
+                        using var original = await base.SendAsync(copy, sharedToken).ConfigureAwait(false);
+                        return await BufferedResponse.ReadAsync(original, sharedToken).ConfigureAwait(false);
+                    },
+                    cancellationToken).ConfigureAwait(false);
 
-            return response.ToMessage(request);
+                return response.ToMessage(request);
+            }
+            catch (TimeoutException exception)
+            {
+                // The shape HttpClient gives its own timeouts, so callers handle both alike.
+                throw new TaskCanceledException(exception.Message, exception);
+            }
         }
 
         /// <summary>Synchronous sends are not coalesced, but their writes still count.</summary>

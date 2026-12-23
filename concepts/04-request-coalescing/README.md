@@ -24,5 +24,14 @@ dotnet run --project concepts/04-request-coalescing/samples/Sandbox.RequestCoale
   appelant ni un `DbContext` scoped à sa requête : le premier peut partir alors que les autres attendent encore.
   Avec EF Core, créer un scope (ou un contexte via `IDbContextFactory`) dans le délégué.
 
+## Durée maximale
+
+`new SingleFlight<K, V>(maxDuration: TimeSpan.FromSeconds(30))` limite la durée d'une exécution partagée, comptée depuis
+son début. Au-delà, elle est annulée, ses appelants reçoivent une `TimeoutException` et le suivant repart de zéro. Sans
+limite (par défaut), une exécution bloquée reste rejointe tant que quelqu'un l'attend. Un appelant arrivé tard a donc
+moins de temps devant lui : choisir une limite nettement supérieure à la durée normale.
+
+## Après une écriture
+
 `ForgetInFlight()` est à appeler après une écriture, pour qu'une lecture qui la suit ne rejoigne pas une lecture
 commencée avant.

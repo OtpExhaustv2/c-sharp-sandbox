@@ -60,5 +60,6 @@ requête du premier appelant : `CoalescingHandler` envoie une copie du message, 
 
 - Par processus : deux serveurs font deux requêtes, et une écriture faite ailleurs n'est pas vue.
 - La réponse est mise en mémoire en entier. Pour un gros téléchargement : `WithCoalescing(false)`.
-- `HttpClient.Timeout` s'applique à chaque appelant. Un appel bloqué reste donc rejoint tant que quelqu'un l'attend.
+- La durée d'un appel partagé est limitée (100 s par défaut, `new CoalescingHandler(inner, maxDuration)`), car
+  `HttpClient.Timeout` ne détache que son propre appelant. Qui rejoint un appel tard hérite du temps restant.
 - Une écriture détache toutes les lectures en cours du handler, pas seulement celles qu'elle concerne.

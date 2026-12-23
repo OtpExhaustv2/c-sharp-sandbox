@@ -159,6 +159,27 @@ namespace Sandbox.HttpCoalescing.Tests
             Assert.AreEqual(HttpStatusCode.OK, retry.StatusCode);
         }
 
+        [TestMethod]
+        public async Task HungCall_TimesOutLikeHttpClient_AndTheNextCallerSendsAgain()
+        {
+            using var client = new HttpClient(new CoalescingHandler(_server, TimeSpan.FromMilliseconds(100)))
+            {
+                BaseAddress = _client.BaseAddress,
+            };
+
+            var calls = Enumerable.Range(0, 3).Select(_ => client.GetAsync("/products/1")).ToArray();
+            foreach (var call in calls)
+            {
+                var exception = await Assert.ThrowsAsync<TaskCanceledException>(() => call);
+                Assert.IsInstanceOfType<TimeoutException>(exception.InnerException);
+            }
+            Assert.HasCount(1, _server.Received);
+
+            _server.Open();
+            using var next = await client.GetAsync("/products/1");
+            Assert.AreEqual(HttpStatusCode.OK, next.StatusCode);
+        }
+
         private async Task<int> CountSent(params HttpRequestMessage[] requests)
         {
             var calls = requests.Select(request => _client.SendAsync(request)).ToArray();
