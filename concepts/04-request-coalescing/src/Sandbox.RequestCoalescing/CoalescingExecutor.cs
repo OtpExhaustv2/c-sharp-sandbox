@@ -33,6 +33,16 @@ namespace Sandbox.RequestCoalescing
             => _inner.ExecuteStreamAsync(query, cancellationToken);
 
         /// <summary>
+        /// Call after a write: queries issued from now on will not join a query that started
+        /// before it, so they see the written data.
+        /// </summary>
+        public void ForgetInFlight()
+        {
+            _rows.ForgetInFlight();
+            _scalars.ForgetInFlight();
+        }
+
+        /// <summary>
         /// Stable, collision-resistant cache key from a query: the SQL plus its parameters
         /// ordered by name. Every text segment is length-prefixed (netstring style) so no
         /// separator or value content can forge another query's key, and null is encoded

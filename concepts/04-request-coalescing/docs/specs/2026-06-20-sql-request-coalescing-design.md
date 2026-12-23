@@ -3,6 +3,9 @@
 **Date:** 2026-06-20
 **Status:** Approved (pending spec review)
 
+> **Amended 2026-12-23** — see [Abandonment and forgetting](#amendment-2026-12-23-abandonment-and-forgetting).
+> The shared work is no longer uncancellable, and the store is a locked `Dictionary`.
+
 ## Problem
 
 When several callers issue the *same* read query concurrently, the system runs it
@@ -199,3 +202,18 @@ many times it actually ran.
 - `Sandbox.Tests/Sql/CoalescingExecutorTests.cs` — adapter tests.
 - `Sandbox/examples/` — a small runnable example demonstrating coalescing
   (optional, in keeping with the project's example-per-pattern habit).
+
+## Amendment (2026-12-23): abandonment and forgetting
+
+The first version handed `CancellationToken.None` to the factory. In an app where callers cancel when
+the user leaves the page, that keeps queries running for nobody.
+
+- **Each flight counts its waiters.** A cancelled caller leaves; when the count reaches zero, the token
+  given to the factory is cancelled.
+- **Joining and leaving share one lock.** The last waiter removes the entry and drops the count in the
+  same critical section, before cancelling, so a new caller either joins a live flight (and keeps it
+  alive) or starts a fresh one. `ConcurrentDictionary` cannot make "decrement, then remove if zero"
+  atomic with "find, then increment". The factory never runs under the lock.
+- **A settled flight is never joined**, even if its last waiter has not resumed yet.
+- **`ForgetInFlight()`** detaches everything in flight from future callers. A reader that arrives after
+  a write must not be served by a read that began before it.

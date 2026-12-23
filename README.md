@@ -14,6 +14,7 @@ autonome : sa bibliothèque, une démo exécutable, ses tests et ses docs de con
 | 05 | [Plugin system](concepts/05-plugin-system) | Chargement isolé via `AssemblyLoadContext` collectible, exécution et déchargement | — |
 | 06 | [Source generator](concepts/06-source-generator) | Générateur Roslyn incrémental : mappers `DbDataReader` → objet écrits à la compilation | — |
 | 07 | [Unit of work + change tracking](concepts/07-change-tracking) | Snapshots, identity map, états d'entité, sauvegarde transactionnelle | 03 |
+| 08 | [HTTP coalescing](concepts/08-http-coalescing) | Un seul appel HTTP pour N appelants identiques, annulation au départ du dernier, filtre JSON d'un POST traduit en `WHERE` paramétré | 03, 04 |
 
 ## Showcases
 

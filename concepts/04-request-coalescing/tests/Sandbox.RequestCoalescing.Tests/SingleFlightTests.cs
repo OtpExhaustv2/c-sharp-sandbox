@@ -44,7 +44,7 @@ namespace Sandbox.RequestCoalescing.Tests
             }
 
             await sf.RunAsync("k", Factory);
-            await sf.RunAsync("k", Factory); // entry evicted on settle → factory runs again
+            await sf.RunAsync("k", Factory); // a settled run is never joined → factory runs again
 
             Assert.AreEqual(2, runs);
         }
@@ -93,6 +93,112 @@ namespace Sandbox.RequestCoalescing.Tests
             gate.TrySetResult();
             Assert.AreEqual(7, await survivor); // shared work completed despite the cancel
             Assert.AreEqual(1, runs);
+        }
+
+        [TestMethod]
+        public async Task LastCallerLeaving_CancelsSharedWork()
+        {
+            var sf = new SingleFlight<string, int>();
+            var workToken = CancellationToken.None;
+
+            async Task<int> Factory(CancellationToken ct)
+            {
+                workToken = ct;
+                await Task.Delay(Timeout.Infinite, ct);
+                return 0;
+            }
+
+            using var first = new CancellationTokenSource();
+            using var second = new CancellationTokenSource();
+            var call1 = sf.RunAsync("k", Factory, first.Token);
+            var call2 = sf.RunAsync("k", Factory, second.Token);
+
+            first.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => call1);
+            Assert.IsFalse(workToken.IsCancellationRequested); // call2 is still waiting
+
+            second.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => call2);
+            Assert.IsTrue(workToken.IsCancellationRequested);
+        }
+
+        [TestMethod]
+        public async Task CallerArrivingAfterTheLastOneLeft_DoesNotJoinTheCancelledRun()
+        {
+            var sf = new SingleFlight<string, int>();
+            var neverStops = new TaskCompletionSource<int>();
+            var runs = 0;
+
+            // The first run ignores its token, so it is still in flight after being abandoned.
+            Task<int> Factory(CancellationToken _)
+                => Interlocked.Increment(ref runs) == 1 ? neverStops.Task : Task.FromResult(2);
+
+            using var cts = new CancellationTokenSource();
+            var abandoned = sf.RunAsync("k", Factory, cts.Token);
+            cts.Cancel();
+            await Assert.ThrowsAsync<OperationCanceledException>(() => abandoned);
+
+            Assert.AreEqual(2, await sf.RunAsync("k", Factory));
+        }
+
+        [TestMethod]
+        public async Task CallersJoiningAndLeavingConcurrently_NeverSeeSomeoneElsesCancellation()
+        {
+            var sf = new SingleFlight<string, int>();
+
+            async Task<int> Factory(CancellationToken ct)
+            {
+                await Task.Delay(1, ct);
+                return 1;
+            }
+
+            // Half of the callers leave almost at once; the others have no token at all, so
+            // an OperationCanceledException there would mean they joined a cancelled run.
+            async Task Caller(int i)
+            {
+                for (var n = 0; n < 200; n++)
+                {
+                    if (i % 2 == 0)
+                    {
+                        Assert.AreEqual(1, await sf.RunAsync("k", Factory));
+                        continue;
+                    }
+
+                    using var cts = new CancellationTokenSource();
+                    var call = sf.RunAsync("k", Factory, cts.Token);
+                    await Task.Yield();
+                    cts.Cancel();
+                    try { await call; } catch (OperationCanceledException) { }
+                }
+            }
+
+            await Task.WhenAll(Enumerable.Range(0, 8).Select(i => Task.Run(() => Caller(i))));
+        }
+
+        [TestMethod]
+        public async Task AlreadyCancelledCaller_DoesNotStartTheWork()
+        {
+            var sf = new SingleFlight<string, int>();
+
+            await Assert.ThrowsAsync<OperationCanceledException>(
+                () => sf.RunAsync("k", _ => Task.FromResult(1), new CancellationToken(canceled: true)));
+
+            Assert.AreEqual(0, sf.Executed);
+        }
+
+        [TestMethod]
+        public async Task ForgetInFlight_NewCallersStartAgain_AttachedCallersKeepTheirResult()
+        {
+            var sf = new SingleFlight<string, string>();
+            var gate = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            var before = sf.RunAsync("k", _ => gate.Task);
+            sf.ForgetInFlight();
+            var after = await sf.RunAsync("k", _ => Task.FromResult("new"));
+            gate.SetResult("old");
+
+            Assert.AreEqual("new", after);
+            Assert.AreEqual("old", await before);
         }
 
         [TestMethod]

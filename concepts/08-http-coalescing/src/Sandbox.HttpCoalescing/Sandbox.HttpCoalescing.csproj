@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- SingleFlight and CoalescingExecutor; brings concept 03 (CompiledSql, ISqlExecutor) with it. -->
+    <ProjectReference Include="../../../04-request-coalescing/src/Sandbox.RequestCoalescing/Sandbox.RequestCoalescing.csproj" />
+  </ItemGroup>
+</Project>

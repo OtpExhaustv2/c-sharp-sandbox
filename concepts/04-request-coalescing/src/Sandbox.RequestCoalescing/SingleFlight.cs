@@ -1,23 +1,23 @@
-using System.Collections.Concurrent;
-
 namespace Sandbox.RequestCoalescing
 {
     /// <summary>
     /// Single-flight / request coalescing. While a call keyed on <typeparamref name="TKey"/>
     /// is in flight, additional callers with the same key attach to the same execution and
-    /// share its result instead of launching their own. The entry is evicted as soon as the
-    /// shared task settles (success or fault), so this coalesces concurrent duplicates only —
-    /// it is not a time-based cache.
+    /// share its result instead of launching their own. A settled execution is never joined,
+    /// so this coalesces concurrent duplicates only — it is not a time-based cache.
     /// </summary>
     public sealed class SingleFlight<TKey, TResult> where TKey : notnull
     {
-        private readonly ConcurrentDictionary<TKey, Lazy<Task<TResult>>> _inFlight;
+        // Guards _inFlight and every Flight.Waiters. Joining and leaving must be atomic with
+        // respect to each other: otherwise a caller could join a flight that the last waiter
+        // is about to cancel. No user code runs while it is held.
+        private readonly Lock _lock = new();
+        private readonly Dictionary<TKey, Flight> _inFlight;
         private long _executed;
         private long _coalesced;
 
         public SingleFlight(IEqualityComparer<TKey>? comparer = null)
-            => _inFlight = new ConcurrentDictionary<TKey, Lazy<Task<TResult>>>(
-                comparer ?? EqualityComparer<TKey>.Default);
+            => _inFlight = new Dictionary<TKey, Flight>(comparer);
 
         /// <summary>Number of times the factory actually ran.</summary>
         public long Executed => Interlocked.Read(ref _executed);
@@ -27,60 +27,121 @@ namespace Sandbox.RequestCoalescing
 
         /// <summary>
         /// Runs <paramref name="factory"/> for <paramref name="key"/>, or attaches to an
-        /// in-flight run with the same key. The shared work runs uncancellable; cancelling
-        /// <paramref name="callerToken"/> cancels only this caller's await.
+        /// in-flight run with the same key. Cancelling <paramref name="callerToken"/> only
+        /// detaches this caller. The token handed to <paramref name="factory"/> belongs to the
+        /// shared work: it is cancelled once every attached caller has left.
         /// </summary>
-        public Task<TResult> RunAsync(
+        public async Task<TResult> RunAsync(
             TKey key,
             Func<CancellationToken, Task<TResult>> factory,
             CancellationToken callerToken = default)
         {
-            var iAmLeader = false;
+            callerToken.ThrowIfCancellationRequested();
 
-            // GetOrAdd's delegate can race and run more than once, but only the stored
-            // Lazy is ever materialized via .Value, so the factory runs at most once.
-            var entry = _inFlight.GetOrAdd(key, _ => new Lazy<Task<TResult>>(() =>
+            var flight = Join(key, factory);
+            try
             {
-                iAmLeader = true;
-                try
-                {
-                    // Shared work is uncancellable by any single caller.
-                    return factory(CancellationToken.None);
-                }
-                catch (Exception ex)
-                {
-                    // A synchronously-throwing factory becomes a faulted task rather than
-                    // escaping into GetOrAdd and leaking a dangling entry.
-                    return Task.FromException<TResult>(ex);
-                }
-            }));
-
-            var shared = entry.Value;
-
-            if (iAmLeader)
+                return await flight.Result.WaitAsync(callerToken).ConfigureAwait(false);
+            }
+            finally
             {
+                Leave(key, flight);
+            }
+        }
+
+        /// <summary>
+        /// Stops new callers from joining anything currently in flight. Callers already
+        /// attached still get their result. Call it after a write, so that a read issued
+        /// after the write cannot be served by a read that started before it.
+        /// </summary>
+        public void ForgetInFlight()
+        {
+            lock (_lock)
+                _inFlight.Clear();
+        }
+
+        private Flight Join(TKey key, Func<CancellationToken, Task<TResult>> factory)
+        {
+            lock (_lock)
+            {
+                if (_inFlight.TryGetValue(key, out var existing) && !existing.IsSettled)
+                {
+                    existing.Waiters++;
+                    Interlocked.Increment(ref _coalesced);
+                    return existing;
+                }
+
+                var flight = new Flight(factory) { Waiters = 1 };
+                _inFlight[key] = flight;
                 Interlocked.Increment(ref _executed);
-                // Evict when the shared task settles. The pair-overload removal guards
-                // against evicting a newer entry for the same key.
-                shared.ContinueWith(
-                    t =>
+                return flight;
+            }
+        }
+
+        private void Leave(TKey key, Flight flight)
+        {
+            lock (_lock)
+            {
+                if (--flight.Waiters > 0)
+                    return;
+
+                // Last one out. Remove the entry before cancelling, so that the next caller
+                // starts a fresh flight. It may already hold a newer flight: leave that alone.
+                if (_inFlight.TryGetValue(key, out var current) && ReferenceEquals(current, flight))
+                    _inFlight.Remove(key);
+            }
+
+            flight.Abandon();
+        }
+
+        /// <summary>One shared execution and the number of callers still waiting for it.</summary>
+        private sealed class Flight
+        {
+            private readonly CancellationTokenSource _abandoned = new();
+            private readonly Lazy<Task<TResult>> _work;
+
+            public Flight(Func<CancellationToken, Task<TResult>> factory)
+                => _work = new Lazy<Task<TResult>>(() =>
+                {
+                    try
                     {
-                        _inFlight.TryRemove(
-                            new KeyValuePair<TKey, Lazy<Task<TResult>>>(key, entry));
-                        // Observe any fault so a fully-cancelled waiter set does not
-                        // leave the shared task's exception unobserved.
-                        _ = t.Exception;
-                    },
+                        return factory(_abandoned.Token);
+                    }
+                    catch (Exception ex)
+                    {
+                        // A synchronously-throwing factory becomes a faulted task, so every
+                        // waiter observes it the same way.
+                        return Task.FromException<TResult>(ex);
+                    }
+                });
+
+            public int Waiters { get; set; }
+
+            /// <summary>The shared task. The first access starts the work, outside the lock.</summary>
+            public Task<TResult> Result => _work.Value;
+
+            public bool IsSettled => _work.IsValueCreated && _work.Value.IsCompleted;
+
+            /// <summary>Cancels the work if it is still running; nobody is waiting for it.</summary>
+            public void Abandon()
+            {
+                if (IsSettled)
+                {
+                    _ = Result.Exception; // a caller that left just before may not have seen it
+                    return;
+                }
+
+                // Nobody will await the task any more: observe its fault, if any.
+                _ = Result.ContinueWith(
+                    t => _ = t.Exception,
                     CancellationToken.None,
                     TaskContinuationOptions.ExecuteSynchronously,
                     TaskScheduler.Default);
-            }
-            else
-            {
-                Interlocked.Increment(ref _coalesced);
-            }
 
-            return shared.WaitAsync(callerToken);
+                // CancelAsync runs the callbacks on the thread pool, not on the thread of the
+                // caller that happened to leave last.
+                _ = _abandoned.CancelAsync();
+            }
         }
     }
 }
