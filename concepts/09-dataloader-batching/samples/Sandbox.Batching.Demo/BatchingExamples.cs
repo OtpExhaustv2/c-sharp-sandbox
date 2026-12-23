@@ -1,4 +1,8 @@
 using System.Diagnostics;
+using System.Net.Http.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 
 namespace Sandbox.Batching.Demo
 {
@@ -38,6 +42,8 @@ namespace Sandbox.Batching.Demo
 
             await Compare(db, $"100 loads arriving during one slow query of {ProductDatabase.SlowQueryDuration.TotalMilliseconds} ms",
                 DuringASlowQuery);
+
+            await Compare(db, "Over real HTTP: 200 users, 10 GET /products/{id} each", OverHttp);
 
             Console.WriteLine("\nCallers leaving the page");
             await Leave(db, leavers: 4);
@@ -89,6 +95,34 @@ namespace Sandbox.Batching.Demo
             var times = await Task.WhenAll(others);
             await slow;
             return times;
+        }
+
+        // A real API on a local port: one loader for the whole application, one call per request.
+        private static async Task<double[]> OverHttp(Load load)
+        {
+            var builder = WebApplication.CreateSlimBuilder();
+            builder.Logging.SetMinimumLevel(LogLevel.Warning);
+            await using var api = builder.Build();
+            api.Urls.Add("http://127.0.0.1:0");
+            api.MapGet("/products/{id:int}", async (int id, CancellationToken aborted) =>
+                await load(id, aborted) is { } product ? Results.Ok(product) : Results.NotFound());
+            api.MapGet("/warmup", async () => { await Task.Delay(50); return "ready"; });
+            await api.StartAsync();
+
+            using var client = new HttpClient { BaseAddress = new Uri(api.Urls.First()) };
+            async Task<Product?> Get(int id, CancellationToken cancellationToken)
+                => await client.GetFromJsonAsync<Product>($"/products/{id}", cancellationToken);
+            await Task.WhenAll(Enumerable.Range(0, 200).Select(_ => client.GetStringAsync("/warmup"))); // opens connections
+
+            var times = await Task.WhenAll(Enumerable.Range(0, 200).Select(async user =>
+            {
+                var random = new Random(user);
+                var own = new double[10];
+                for (var i = 0; i < own.Length; i++)
+                    own[i] = await Time(Get, random.Next(1, ProductDatabase.ProductCount + 1));
+                return own;
+            }));
+            return [.. times.SelectMany(t => t)];
         }
 
         private static async Task Leave(ProductDatabase db, int leavers)

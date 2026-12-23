@@ -13,7 +13,7 @@ await Task.WhenAll(lines.Select(line => products.LoadAsync(line.ProductId, ct)))
 |---------|---------|
 | `src/Sandbox.Batching/` | `BatchLoader` (file, doublons, annulation, limites), `BatchMetrics` et ses deux stratégies : `WindowBatchLoader`, `WhileBusyBatchLoader` |
 | `samples/Sandbox.Batching.Demo/` | Requêtes et latences comparées, sur SQLite en mémoire avec une durée simulée |
-| `tests/Sandbox.Batching.Tests/` | Départ des lots, annulation, erreurs, surcharge, avec une horloge simulée ; et un test de chaos en temps réel |
+| `tests/Sandbox.Batching.Tests/` | Départ des lots, annulation, erreurs, surcharge, avec une horloge simulée ; un test de chaos en temps réel ; une vraie API appelée en HTTP (déconnexions, 503, 504) |
 | `docs/` | Spec de conception |
 
 ```bash
@@ -39,6 +39,7 @@ Requêtes envoyées, puis latence médiane / 95ᵉ centile en ms :
 | Trafic soutenu (1 000/s) | 1524 · 8,5 / 12,8 | 363 · 12,1 / 12,8 | 189 · 9,2 / 13,0 | 189 · 9,2 / 12,8 |
 | Au-delà des connexions (2 000/s) | 3019 · **468 / 953** | 375 · 12,4 / 12,7 | 189 · 11,4 / 12,9 | 189 · 9,3 / 12,9 |
 | Pendant une requête lente (500 ms) | 101 · 8,0 / 9,1 | 57 · 11,5 / 12,8 | 18 · 20,5 / 30,8 | 2 · **209 / 389** |
+| En HTTP réel : 200 utilisateurs, 10 `GET` chacun | 2000 · **180 / 188** | 30 · 11,8 / 15,1 | 24 · 13,0 / 20,7 | 25 · 15,1 / 22,1 |
 
 - **La fenêtre** gagne quand les appels arrivent ensemble (une seule requête), mais tout le monde paie l'attente. Une
   fenêtre de 2 ms en a coûté ici environ 4, faute d'une horloge assez fine. Sous Windows, elle a une

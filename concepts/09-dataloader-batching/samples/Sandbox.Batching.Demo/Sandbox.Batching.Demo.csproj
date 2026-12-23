@@ -5,6 +5,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- One scenario hosts a small API and calls it over real HTTP. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../../src/Sandbox.Batching/Sandbox.Batching.csproj" />
   </ItemGroup>
 

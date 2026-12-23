@@ -52,5 +52,7 @@ which timeframe?": a time window with a maximum size, and batching while a fetch
 - A chaos test runs in real time: slow, failing and stubborn fetches, callers leaving at any moment.
   Every load must end, and the size and parallelism limits must hold.
 - Shared guarantees are tested against both strategies.
-- The demo measures latency. Its numbers depend on the machine and on the simulated query, whose
+- `HttpTests` calls a real API (Kestrel, local port): requests of different clients sharing a query,
+  clients disconnecting, and the 404, 500, 503 and 504 answers.
+- The demo measures latency, through HTTP in one scenario. Its numbers depend on the machine and on the simulated query, whose
   duration does not grow with the number of ids.
