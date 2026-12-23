@@ -74,6 +74,15 @@
   <Folder Name="/08-http-coalescing/tests/">
     <Project Path="concepts/08-http-coalescing/tests/Sandbox.HttpCoalescing.Tests/Sandbox.HttpCoalescing.Tests.csproj" />
   </Folder>
+  <Folder Name="/09-dataloader-batching/src/">
+    <Project Path="concepts/09-dataloader-batching/src/Sandbox.Batching/Sandbox.Batching.csproj" />
+  </Folder>
+  <Folder Name="/09-dataloader-batching/samples/">
+    <Project Path="concepts/09-dataloader-batching/samples/Sandbox.Batching.Demo/Sandbox.Batching.Demo.csproj" />
+  </Folder>
+  <Folder Name="/09-dataloader-batching/tests/">
+    <Project Path="concepts/09-dataloader-batching/tests/Sandbox.Batching.Tests/Sandbox.Batching.Tests.csproj" />
+  </Folder>
   <Folder Name="/showcases/web-api/src/">
     <Project Path="showcases/web-api/src/Sandbox.WebApi/Sandbox.WebApi.csproj" Id="6171e9e9-f73a-4bdb-8324-47fcf9578df9" />
   </Folder>
