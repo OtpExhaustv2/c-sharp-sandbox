@@ -15,6 +15,7 @@ autonome : sa bibliothèque, une démo exécutable, ses tests et ses docs de con
 | 06 | [Source generator](concepts/06-source-generator) | Générateur Roslyn incrémental : mappers `DbDataReader` → objet écrits à la compilation | — |
 | 07 | [Unit of work + change tracking](concepts/07-change-tracking) | Snapshots, identity map, états d'entité, sauvegarde transactionnelle | 03 |
 | 08 | [HTTP coalescing](concepts/08-http-coalescing) | Un seul appel HTTP pour N appelants identiques, annulation au départ du dernier, filtre JSON d'un POST traduit en `WHERE` paramétré | 03, 04 |
+| 09 | [DataLoader batching](concepts/09-dataloader-batching) | N clés demandées une par une → un `WHERE Id IN (...)` ; deux stratégies comparées, limites pour la production (attente, parallélisme, file, délai) | — |
 
 ## Showcases
 
