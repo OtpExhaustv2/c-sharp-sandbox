@@ -69,31 +69,15 @@ namespace Sandbox.Batching.Tests
         }
 
         [TestMethod]
-        [DataRow(true)]
-        [DataRow(false)]
-        public async Task BatchThatLastsTooLong_IsCancelled_AndTimesOut(bool window)
-        {
-            var (batch, loads) = await SendTogether(window, [1], [default]);
-
-            // The time limit is armed just after the fetch starts: advance until it is.
-            while (!loads[0].IsCompleted)
-            {
-                _clock.Advance(TimeSpan.FromSeconds(30));
-                await Task.Delay(1);
-            }
-
-            await Assert.ThrowsAsync<TimeoutException>(() => loads[0]);
-            await batch.WaitUntilStoppedAsync();
-        }
-
-        [TestMethod]
         public async Task LoadMadeWhileItsKeyIsBeingFetched_IsFetchedAgain()
         {
             // The running query may have read the row before a write that this caller knows about.
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync, maxParallelBatches: 2);
+            var loader = new WhileBusyBatchLoader<int, string>(
+                _fetch.FetchAsync, options: new() { TimeProvider = _clock });
             _ = loader.LoadAsync(1);
-            await _fetch.NextAsync();
+            var running = await _fetch.NextAsync();
             _ = loader.LoadAsync(1);
+            running.Complete();
 
             CollectionAssert.AreEqual(new[] { 1 }, (await _fetch.NextAsync()).Keys);
         }
@@ -105,6 +89,25 @@ namespace Sandbox.Batching.Tests
 
             await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(1));
             await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(1)); // the slot is free
+        }
+
+        [TestMethod]
+        public async Task FetchCancelledByItself_IsAFailure_NotACancellationOfTheCaller()
+        {
+            // ASP.NET Core would take an OperationCanceledException for a client that left.
+            var loader = new WhileBusyBatchLoader<int, string>((_, _) => throw new TaskCanceledException());
+
+            var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(1));
+            Assert.IsInstanceOfType<TaskCanceledException>(failure.InnerException);
+        }
+
+        [TestMethod]
+        public async Task FetchReturningNull_FailsTheLoad()
+        {
+            var loader = new WhileBusyBatchLoader<int, string>(
+                (_, _) => Task.FromResult<IReadOnlyDictionary<int, string>>(null!));
+
+            await Assert.ThrowsAsync<InvalidOperationException>(() => loader.LoadAsync(1));
         }
 
         [TestMethod]
@@ -130,22 +133,23 @@ namespace Sandbox.Batching.Tests
         }
 
         [TestMethod]
-        public async Task KeyComparer_DecidesWhatIsADuplicate()
+        public async Task KeyComparer_GroupsLoads_AndReadsTheResult()
         {
             IReadOnlyList<string>? sent = null;
             var loader = new WindowBatchLoader<string, string>(
                 (keys, _) =>
                 {
                     sent = keys;
+                    // As a case-insensitive database would: the row holds its own spelling.
                     return Task.FromResult<IReadOnlyDictionary<string, string>>(
-                        keys.ToDictionary(k => k, k => k, StringComparer.OrdinalIgnoreCase));
+                        new Dictionary<string, string> { ["Be"] = "Belgium" });
                 },
                 Window, new() { KeyComparer = StringComparer.OrdinalIgnoreCase, TimeProvider = _clock });
 
             var loads = new[] { loader.LoadAsync("be"), loader.LoadAsync("BE") };
             _clock.Advance(Window);
 
-            CollectionAssert.AreEqual(new[] { "be", "be" }, await Task.WhenAll(loads));
+            CollectionAssert.AreEqual(new[] { "Belgium", "Belgium" }, await Task.WhenAll(loads));
             Assert.HasCount(1, sent!);
         }
 

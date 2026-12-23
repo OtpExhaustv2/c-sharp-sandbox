@@ -12,7 +12,9 @@ namespace Sandbox.Batching.Demo
     {
         public const int ProductCount = 1_000;
         public const int Connections = 10;
+        public const int SlowId = ProductCount + 1; // any query containing it is slow
         public static readonly TimeSpan QueryDuration = TimeSpan.FromMilliseconds(8);
+        public static readonly TimeSpan SlowQueryDuration = TimeSpan.FromMilliseconds(500);
 
         private const string ConnectionString = "Data Source=batching-demo;Mode=Memory;Cache=Shared";
         private readonly SqliteConnection _keepAlive = new(ConnectionString); // the data lives as long as it does
@@ -29,7 +31,7 @@ namespace Sandbox.Batching.Demo
             using var command = _keepAlive.CreateCommand();
             command.CommandText = $"""
                 CREATE TABLE Products (Id INTEGER PRIMARY KEY, Name TEXT NOT NULL);
-                WITH RECURSIVE Ids(Id) AS (SELECT 1 UNION ALL SELECT Id + 1 FROM Ids WHERE Id < {ProductCount})
+                WITH RECURSIVE Ids(Id) AS (SELECT 1 UNION ALL SELECT Id + 1 FROM Ids WHERE Id < {SlowId})
                 INSERT INTO Products SELECT Id, 'Product ' || Id FROM Ids;
                 """;
             command.ExecuteNonQuery();
@@ -45,7 +47,7 @@ namespace Sandbox.Batching.Demo
                 await _pool.WaitAsync(cancellationToken);
                 try
                 {
-                    await Task.Delay(QueryDuration, cancellationToken);
+                    await Task.Delay(ids.Contains(SlowId) ? SlowQueryDuration : QueryDuration, cancellationToken);
                     return await QueryAsync(ids, cancellationToken);
                 }
                 finally

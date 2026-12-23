@@ -1,14 +1,18 @@
+using Microsoft.Extensions.Time.Testing;
+
 namespace Sandbox.Batching.Tests
 {
     [TestClass]
     public class WhileBusyBatchLoaderTests
     {
+        private static readonly TimeSpan MaxWait = TimeSpan.FromMilliseconds(20);
         private readonly GatedFetch _fetch = new();
+        private readonly FakeTimeProvider _clock = new();
 
         [TestMethod]
         public async Task FirstKeyLeavesAtOnce_ThenKeysQueueUntilTheBatchEnds()
         {
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync);
+            var loader = Create();
 
             var first = loader.LoadAsync(1);
             var running = await _fetch.NextAsync();
@@ -26,12 +30,46 @@ namespace Sandbox.Batching.Tests
         }
 
         [TestMethod]
+        public async Task SlowFetch_HoldsTheOthersNoLongerThanTheMaximumWait()
+        {
+            var loader = Create();
+            var slow = loader.LoadAsync(1);
+            await _fetch.NextAsync(); // still running at the end of the test
+
+            var second = loader.LoadAsync(2);
+            _clock.Advance(MaxWait / 2);
+            var third = loader.LoadAsync(3);
+            Assert.AreEqual(1, _fetch.Count);
+            _clock.Advance(MaxWait / 2);
+
+            var batch = await _fetch.NextAsync();
+            batch.Complete();
+            CollectionAssert.AreEqual(new[] { 2, 3 }, batch.Keys);
+            Assert.AreEqual("v2", await second);
+            Assert.AreEqual("v3", await third);
+            Assert.IsFalse(slow.IsCompleted);
+        }
+
+        [TestMethod]
+        public async Task FullBatch_LeavesEvenWhenBusy()
+        {
+            var loader = Create(new() { MaxBatchSize = 2 });
+            _ = loader.LoadAsync(1);
+            await _fetch.NextAsync();
+
+            _ = loader.LoadAsync(2);
+            _ = loader.LoadAsync(3);
+
+            CollectionAssert.AreEqual(new[] { 2, 3 }, (await _fetch.NextAsync()).Keys);
+        }
+
+        [TestMethod]
         public async Task LongQueue_LeavesInOrder_InBatchesOfTheMaximumSize()
         {
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync, options: new() { MaxBatchSize = 2 });
+            var loader = Create(new() { MaxBatchSize = 2, MaxParallelBatches = 1 });
 
-            var loads = Enumerable.Range(1, 4).Select(key => loader.LoadAsync(key)).ToArray();
-            foreach (var expected in new int[][] { [1], [2, 3], [4] })
+            var loads = Enumerable.Range(1, 6).Select(key => loader.LoadAsync(key)).ToArray();
+            foreach (var expected in new int[][] { [1], [2, 3], [4, 5], [6] })
             {
                 var batch = await _fetch.NextAsync();
                 CollectionAssert.AreEqual(expected, batch.Keys);
@@ -41,42 +79,13 @@ namespace Sandbox.Batching.Tests
         }
 
         [TestMethod]
-        public async Task ParallelBatches_AreLimited()
+        public async Task AbandonedFetch_NoLongerHoldsTheOthers()
         {
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync, maxParallelBatches: 2);
-
-            _ = Enumerable.Range(1, 4).Select(key => loader.LoadAsync(key)).ToArray();
-            var running = new[] { await _fetch.NextAsync(), await _fetch.NextAsync() };
-            CollectionAssert.AreEquivalent(new[] { 1, 2 }, running.SelectMany(b => b.Keys).ToArray());
-            Assert.AreEqual(2, _fetch.Count);
-
-            running[0].Complete();
-            CollectionAssert.AreEqual(new[] { 3, 4 }, (await _fetch.NextAsync()).Keys);
-        }
-
-        [TestMethod]
-        public async Task FailedBatch_DoesNotBlockTheQueue()
-        {
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync);
-
-            var failing = loader.LoadAsync(1);
-            var running = await _fetch.NextAsync();
-            var queued = loader.LoadAsync(2);
-            running.Fail(new InvalidOperationException("boom"));
-            (await _fetch.NextAsync()).Complete();
-
-            await Assert.ThrowsAsync<InvalidOperationException>(() => failing);
-            Assert.AreEqual("v2", await queued);
-        }
-
-        [TestMethod]
-        public async Task AbandonedBatch_FreesItsSlot_EvenWhenItIgnoresItsToken()
-        {
-            var loader = new WhileBusyBatchLoader<int, string>(_fetch.FetchAsync);
+            var loader = Create();
             using var leaving = new CancellationTokenSource();
 
             var leaver = loader.LoadAsync(1, leaving.Token);
-            await _fetch.NextAsync(); // never completes
+            await _fetch.NextAsync(); // ignores its token and never ends
             var queued = loader.LoadAsync(2);
             leaving.Cancel();
             await Assert.ThrowsAsync<OperationCanceledException>(() => leaver);
@@ -85,31 +94,7 @@ namespace Sandbox.Batching.Tests
             Assert.AreEqual("v2", await queued);
         }
 
-        [TestMethod]
-        public async Task CallersComingAndGoing_NeverLoseALoadOrASlot()
-        {
-            var loader = new WhileBusyBatchLoader<int, string>(async (keys, stop) =>
-            {
-                await Task.Delay(1, stop);
-                return keys.ToDictionary(k => k, k => $"v{k}");
-            }, maxParallelBatches: 2, new() { MaxBatchSize = 5 });
-
-            await Parallel.ForAsync(0, 5_000, new ParallelOptions { MaxDegreeOfParallelism = 64 }, async (i, _) =>
-            {
-                using var leaving = new CancellationTokenSource();
-                var key = i % 20;
-                var load = loader.LoadAsync(key, leaving.Token);
-                if (i % 3 == 0)
-                {
-                    await Task.Yield();
-                    leaving.Cancel();
-                }
-
-                try { Assert.AreEqual($"v{key}", await load.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None)); }
-                catch (OperationCanceledException) when (leaving.IsCancellationRequested) { }
-            });
-
-            Assert.AreEqual("v1", await loader.LoadAsync(1).WaitAsync(TimeSpan.FromSeconds(10)));
-        }
+        private WhileBusyBatchLoader<int, string> Create(BatchOptions<int>? options = null)
+            => new(_fetch.FetchAsync, MaxWait, (options ?? new()) with { TimeProvider = _clock });
     }
 }

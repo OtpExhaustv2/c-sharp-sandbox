@@ -17,8 +17,8 @@ namespace Sandbox.Batching.Demo
         [
             ("no batching", db => db.GetByIdAsync),
             ("window of 2 ms", db => new WindowBatchLoader<int, Product>(db.GetByIdsAsync, Window).LoadAsync),
-            ("while busy", db => new WhileBusyBatchLoader<int, Product>(db.GetByIdsAsync).LoadAsync),
-            ("while busy, 4 parallel", db => new WhileBusyBatchLoader<int, Product>(db.GetByIdsAsync, 4).LoadAsync),
+            ("while busy, 20 ms at most", db => new WhileBusyBatchLoader<int, Product>(db.GetByIdsAsync).LoadAsync),
+            ("while busy, no maximum", db => new WhileBusyBatchLoader<int, Product>(db.GetByIdsAsync, TimeSpan.FromHours(1)).LoadAsync),
         ];
 
         public static async Task Run()
@@ -35,6 +35,9 @@ namespace Sandbox.Batching.Demo
             await Compare(db, "Many requests, busy: about 1,000 loads/s", load => Traffic(load, perSecond: 1_000));
             await Compare(db, "Many requests, more than 10 connections can take: about 2,000 loads/s",
                 load => Traffic(load, perSecond: 2_000));
+
+            await Compare(db, $"100 loads arriving during one slow query of {ProductDatabase.SlowQueryDuration.TotalMilliseconds} ms",
+                DuringASlowQuery);
 
             Console.WriteLine("\nCallers leaving the page");
             await Leave(db, leavers: 4);
@@ -72,6 +75,22 @@ namespace Sandbox.Batching.Demo
             return await Task.WhenAll(loads);
         }
 
+        // Times the others only: the slow load is slow whatever the strategy.
+        private static async Task<double[]> DuringASlowQuery(Load load)
+        {
+            var slow = Time(load, ProductDatabase.SlowId);
+            await Task.Delay(20); // it has left, alone
+            var others = new List<Task<double>>();
+            for (var id = 1; id <= 100; id++)
+            {
+                others.Add(Time(load, id));
+                await Task.Delay(1);
+            }
+            var times = await Task.WhenAll(others);
+            await slow;
+            return times;
+        }
+
         private static async Task Leave(ProductDatabase db, int leavers)
         {
             const int callers = 5;
@@ -95,7 +114,7 @@ namespace Sandbox.Batching.Demo
         private static async Task Compare(ProductDatabase db, string title, Func<Load, Task<double[]>> scenario)
         {
             Console.WriteLine($"\n{title}");
-            Console.WriteLine($"  {"",-24} {"loads",6} {"queries",8} {"median",8} {"95%",8}");
+            Console.WriteLine($"  {"",-26} {"loads",6} {"queries",8} {"median",8} {"95%",8}");
             foreach (var (name, create) in Strategies)
             {
                 var queries = db.Queries;
@@ -103,7 +122,7 @@ namespace Sandbox.Batching.Demo
                 queries = db.Queries - queries;
 
                 Array.Sort(times);
-                Console.WriteLine($"  {name,-24} {times.Length,6} {queries,8} " +
+                Console.WriteLine($"  {name,-26} {times.Length,6} {queries,8} " +
                                   $"{times[times.Length / 2],8:F1} {times[times.Length * 95 / 100],8:F1}");
             }
         }
