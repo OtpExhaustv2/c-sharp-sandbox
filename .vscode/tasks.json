@@ -43,6 +43,7 @@
 				"concepts/05-plugin-system/samples/Sandbox.Plugins.Demo",
 				"concepts/06-source-generator/samples/Sandbox.RowMapping.Demo",
 				"concepts/07-change-tracking/samples/Sandbox.ChangeTracking.Demo",
+				"concepts/08-http-coalescing/samples/Sandbox.HttpCoalescing.Demo",
 				"showcases/web-api/src/Sandbox.WebApi"
 			]
 		}

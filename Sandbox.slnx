@@ -65,6 +65,15 @@
   <Folder Name="/07-change-tracking/tests/">
     <Project Path="concepts/07-change-tracking/tests/Sandbox.ChangeTracking.Tests/Sandbox.ChangeTracking.Tests.csproj" />
   </Folder>
+  <Folder Name="/08-http-coalescing/src/">
+    <Project Path="concepts/08-http-coalescing/src/Sandbox.HttpCoalescing/Sandbox.HttpCoalescing.csproj" />
+  </Folder>
+  <Folder Name="/08-http-coalescing/samples/">
+    <Project Path="concepts/08-http-coalescing/samples/Sandbox.HttpCoalescing.Demo/Sandbox.HttpCoalescing.Demo.csproj" />
+  </Folder>
+  <Folder Name="/08-http-coalescing/tests/">
+    <Project Path="concepts/08-http-coalescing/tests/Sandbox.HttpCoalescing.Tests/Sandbox.HttpCoalescing.Tests.csproj" />
+  </Folder>
   <Folder Name="/showcases/web-api/src/">
     <Project Path="showcases/web-api/src/Sandbox.WebApi/Sandbox.WebApi.csproj" Id="6171e9e9-f73a-4bdb-8324-47fcf9578df9" />
   </Folder>

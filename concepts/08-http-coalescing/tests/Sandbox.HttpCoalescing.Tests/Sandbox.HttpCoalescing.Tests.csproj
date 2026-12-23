@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sandbox.HttpCoalescing/Sandbox.HttpCoalescing.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- In-memory SQLite: the generated WHERE clauses run against a real database engine. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+  </ItemGroup>
+
+</Project>
